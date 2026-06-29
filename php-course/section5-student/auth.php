@@ -1,142 +1,107 @@
 <?php
-
-$config = require __DIR__ . '/src/config.php';
-
-require_once __DIR__ . '/src/bootstrap.php';
+// القسم 5 (تطبيق الطالب) — تسجيل الدخول والتسجيل
+require_once __DIR__ . '/src/config.php';
 require_once __DIR__ . '/src/auth_functions.php';
 
-boot_session($config);
+$page  = $_GET['page'] ?? 'login';
+$error = '';
 
-$errors = [];
-$success = '';
-$page = $_GET['page'] ?? 'home';
-
-try {
-    $pdo = get_auth_db($config);
-
-    if ($page === 'logout') {
-        logout_user();
-        header('Location: ?page=login&msg=loggedout');
-        exit;
-    }
-
-    if ($page === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-        $email = trim($_POST['email'] ?? '');
-        $password = trim($_POST['password'] ?? '');
-
-        if ($email === '' || $password === '') {
-            $errors[] = 'الإيميل وكلمة السر مطلوبان.';
-        } else {
-            $result = login_user($pdo, $email, $password);
-            if ($result['success']) {
-                header('Location: ?page=dashboard');
-                exit;
-            }
-            $errors[] = $result['error'];
-        }
-    }
-
-    if ($page === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-        $name = trim($_POST['name'] ?? '');
-        $email = trim($_POST['email'] ?? '');
-        $password = trim($_POST['password'] ?? '');
-        $confirm = trim($_POST['confirm'] ?? '');
-
-        if (mb_strlen($name, 'UTF-8') < 2) {
-            $errors[] = 'الاسم يجب أن يكون حرفين على الأقل.';
-        }
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors[] = 'الإيميل غير صحيح.';
-        }
-        if (strlen($password) < 8) {
-            $errors[] = 'كلمة السر يجب أن تكون 8 أحرف على الأقل.';
-        }
-        if ($password !== $confirm) {
-            $errors[] = 'تأكيد كلمة السر غير مطابق.';
-        }
-
-        if ($errors === []) {
-            $result = register_user($pdo, $name, $email, $password);
-            if ($result['success']) {
-                $success = 'تم إنشاء الحساب. تقدر تسجّل دخولك الآن.';
-                $page = 'login';
-            } else {
-                $errors[] = $result['error'];
-            }
-        }
-    }
-
-    if ($page === 'dashboard') {
-        require_login('?page=login');
-    }
-
-    $dbError = null;
-} catch (Throwable $e) {
-    $dbError = $e->getMessage();
+// خروج
+if ($page === 'logout') {
+    logout(); // TODO: نفّذ هذي الدالة
+    header("Location: auth.php");
+    exit;
 }
 
-$user = current_user();
+// تسجيل مستخدم جديد
+if ($page === 'register' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+
+    if (empty($username) || empty($password)) {
+        $error = 'الرجاء ملء جميع الحقول';
+    } else {
+        $error = register($username, $password); // TODO: نفّذ هذي الدالة
+        if ($error === '') {
+            header("Location: auth.php?page=login&msg=registered");
+            exit;
+        }
+    }
+}
+
+// تسجيل الدخول
+if ($page === 'login' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+
+    if (empty($username) || empty($password)) {
+        $error = 'الرجاء ملء جميع الحقول';
+    } elseif (!login($username, $password)) { // TODO: نفّذ هذي الدالة
+        $error = 'اسم المستخدم أو كلمة السر غلط';
+    } else {
+        header("Location: auth.php");
+        exit;
+    }
+}
+
+$user = get_user(); // TODO: نفّذ هذي الدالة
 ?>
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>القسم 5 (تطبيق الطالب) - تسجيل الدخول</title>
-    <link rel="stylesheet" href="style.css">
+    <title>تسجيل الدخول</title>
+    <style>
+        body  { font-family: Arial; max-width: 420px; margin: 80px auto; text-align: center; padding: 20px; }
+        input { width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        .btn  { display: inline-block; background: #3f51b5; color: white; padding: 10px 24px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; text-decoration: none; width: 100%; }
+        .card { background: #f5f5f5; border-radius: 12px; padding: 30px; }
+        .err  { background: #ffebee; color: #c62828; padding: 10px; border-radius: 6px; margin: 8px 0; }
+        .ok   { background: #e8f5e9; color: #2e7d32; padding: 10px; border-radius: 6px; margin: 8px 0; }
+        .link { margin-top: 16px; font-size: 14px; }
+        a     { color: #3f51b5; }
+    </style>
 </head>
 <body>
-<nav class="navbar">
-    <h1>نظام المصادقة</h1>
-    <div class="nav-links">
-        <?php if (is_logged_in()): ?>
-            <span style="color:rgba(255,255,255,0.7);font-size:14px"><?= e($user['name'] ?? '') ?></span>
-            <a href="?page=dashboard">الداشبورد</a>
-            <a href="?page=logout">تسجيل الخروج</a>
-        <?php else: ?>
-            <a href="?page=login">تسجيل الدخول</a>
-            <a href="?page=register">حساب جديد</a>
-        <?php endif; ?>
+
+<?php if (is_logged_in()): // TODO: نفّذ هذي الدالة ?>
+    <div class="card">
+        <h2>مرحباً <?= htmlspecialchars($user) ?>!</h2>
+        <p>أنت مسجّل الدخول</p>
+        <p style="font-size:12px;color:#888">Session ID: <?= session_id() ?></p>
+        <br>
+        <a href="?page=logout" class="btn" style="background:#f44336">تسجيل الخروج</a>
     </div>
-</nav>
 
-<div class="page">
-    <?php if ($dbError): ?><div class="errors"><p>خطأ في قاعدة البيانات: <?= e($dbError) ?></p></div><?php endif; ?>
-    <?php if ($success): ?><div class="success-msg"><?= e($success) ?></div><?php endif; ?>
-    <?php if (!empty($errors)): ?><div class="errors"><?php foreach ($errors as $error): ?><p><?= e($error) ?></p><?php endforeach; ?></div><?php endif; ?>
+<?php elseif ($page === 'register'): ?>
+    <div class="card">
+        <h2>حساب جديد</h2>
+        <?php if ($error): ?><div class="err"><?= $error ?></div><?php endif; ?>
+        <form method="POST">
+            <input type="text"     name="username" placeholder="اسم المستخدم" required>
+            <input type="password" name="password" placeholder="كلمة السر"    required>
+            <br>
+            <button class="btn" type="submit">إنشاء الحساب</button>
+        </form>
+        <p class="link"><a href="?page=login">عندك حساب؟ سجّل دخولك</a></p>
+    </div>
 
-    <?php if ($page === 'register'): ?>
-        <div class="auth-card">
-            <h2>حساب جديد</h2>
-            <form method="POST" action="?page=register">
-                <div class="form-group"><label>الاسم</label><input type="text" name="name" required value="<?= e($_POST['name'] ?? '') ?>"></div>
-                <div class="form-group"><label>البريد الإلكتروني</label><input type="email" name="email" required value="<?= e($_POST['email'] ?? '') ?>"></div>
-                <div class="form-group"><label>كلمة السر</label><input type="password" name="password" required></div>
-                <div class="form-group"><label>تأكيد كلمة السر</label><input type="password" name="confirm" required></div>
-                <button type="submit" class="btn-submit">إنشاء الحساب</button>
-            </form>
-            <div class="link-text"><a href="?page=login">عندي حساب مسبقاً</a></div>
-        </div>
-    <?php elseif ($page === 'dashboard' && is_logged_in()): ?>
-        <div class="dashboard" style="width:100%">
-            <div class="welcome-card">
-                <h2>مرحباً <?= e($user['name'] ?? '') ?></h2>
-                <p>أنت مسجّل الدخول.</p>
-                <a href="?page=logout" class="btn-logout">تسجيل الخروج</a>
-            </div>
-            <div class="session-info"><pre><?php print_r($_SESSION); ?></pre></div>
-        </div>
-    <?php else: ?>
-        <div class="auth-card">
-            <h2>تسجيل الدخول</h2>
-            <?php if (($_GET['msg'] ?? '') === 'loggedout'): ?><div class="success-msg">تم تسجيل الخروج بنجاح.</div><?php endif; ?>
-            <form method="POST" action="?page=login">
-                <div class="form-group"><label>البريد الإلكتروني</label><input type="email" name="email" required autocomplete="email"></div>
-                <div class="form-group"><label>كلمة السر</label><input type="password" name="password" required autocomplete="current-password"></div>
-                <button type="submit" class="btn-submit">تسجيل الدخول</button>
-            </form>
-            <div class="link-text"><a href="?page=register">إنشاء حساب جديد</a></div>
-        </div>
-    <?php endif; ?>
-</div>
+<?php else: ?>
+    <div class="card">
+        <h2>تسجيل الدخول</h2>
+        <?php if (isset($_GET['msg']) && $_GET['msg'] === 'registered'): ?>
+            <div class="ok">تم إنشاء الحساب! سجّل دخولك الآن.</div>
+        <?php endif; ?>
+        <?php if ($error): ?><div class="err"><?= $error ?></div><?php endif; ?>
+        <form method="POST">
+            <input type="text"     name="username" placeholder="اسم المستخدم" required>
+            <input type="password" name="password" placeholder="كلمة السر"    required>
+            <br>
+            <button class="btn" type="submit">دخول</button>
+        </form>
+        <p class="link"><a href="?page=register">ما عندك حساب؟ سجّل الآن</a></p>
+    </div>
+<?php endif; ?>
+
 </body>
 </html>

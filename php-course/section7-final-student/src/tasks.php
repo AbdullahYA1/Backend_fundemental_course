@@ -1,71 +1,35 @@
 <?php
+// القسم 7 — TODO: نفّذ دوال قائمة المهام
 
-function handle_tasks_action(PDO $pdo, array $config, string $action): void
+function get_tasks(string $user): array
 {
-    // TODO: عالج create و update_status و edit و delete.
+    // المطلوب: رجّع مهام المستخدم
+    // مرتّبة: غير المكتملة (done=0) أولاً، ثم الأحدث
     //
-    // المطلوب:
-    // - استدعِ require_auth() أولاً
-    // - استخدم auth()['id'] كمالك لكل التعديلات على المهام
-    // - تحقق أن id المهمة عدد صحيح (integer)
-    // - تحقق من status و priority باستخدام $config['task']
-    // - لا تعدّل/تحذف أبداً مهام يملكها مستخدم آخر
-    // - استخدم flash() و redirect('?action=dashboard') بعد كل إجراء POST
+    // تلميح: SELECT * FROM tasks WHERE user = ? ORDER BY done, created_at DESC
+
+    return [];
 }
 
-function get_dashboard_data(PDO $pdo, array $config, int $userId, array $query): array
+function add_task(string $user, string $title): void
 {
-    $filter = $query['filter'] ?? 'all';
-    $sort = $query['sort'] ?? 'priority';
-    $editId = isset($query['edit_id']) ? (int) $query['edit_id'] : null;
+    // المطلوب: أضف مهمة جديدة في جدول tasks
+    //
+    // تلميح: INSERT INTO tasks (user, title) VALUES (?, ?)
+}
 
-    if (!in_array($filter, $config['task']['statuses'], true)) {
-        $filter = 'all';
-    }
+function toggle_task(int $id, string $user): void
+{
+    // المطلوب: اعكس قيمة done للمهمة (0→1 أو 1→0)
+    // تأكد أن المهمة تبع المستخدم الصح
+    //
+    // تلميح: UPDATE tasks SET done = 1 - done WHERE id = ? AND user = ?
+}
 
-    if (!in_array($sort, $config['task']['sorts'], true)) {
-        $sort = 'priority';
-    }
-
-    $where = 'WHERE user_id = :user_id';
-    $params = [':user_id' => $userId];
-
-    if ($filter !== 'all') {
-        $where .= ' AND status = :status';
-        $params[':status'] = $filter;
-    }
-
-    $orders = [
-        'priority' => "FIELD(priority,'high','medium','low'), created_at DESC",
-        'date' => 'created_at DESC',
-        'title' => 'title ASC',
-        'status' => "FIELD(status,'in_progress','pending','done')",
-    ];
-
-    $stmt = $pdo->prepare("SELECT * FROM tasks $where ORDER BY {$orders[$sort]}");
-    $stmt->execute($params);
-    $tasks = $stmt->fetchAll();
-
-    $stats = ['pending' => 0, 'in_progress' => 0, 'done' => 0, 'total' => 0];
-    $statsStmt = $pdo->prepare('SELECT status, COUNT(*) AS count FROM tasks WHERE user_id = ? GROUP BY status');
-    $statsStmt->execute([$userId]);
-    foreach ($statsStmt->fetchAll() as $row) {
-        $stats[$row['status']] = (int) $row['count'];
-        $stats['total'] += (int) $row['count'];
-    }
-
-    $editTask = null;
-    if ($editId) {
-        $editStmt = $pdo->prepare('SELECT * FROM tasks WHERE id = ? AND user_id = ?');
-        $editStmt->execute([$editId, $userId]);
-        $editTask = $editStmt->fetch() ?: null;
-    }
-
-    return [
-        'filter' => $filter,
-        'sort' => $sort,
-        'tasks' => $tasks,
-        'stats' => $stats,
-        'edit_task' => $editTask,
-    ];
+function delete_task(int $id, string $user): void
+{
+    // المطلوب: احذف المهمة
+    // تأكد أن المهمة تبع المستخدم الصح
+    //
+    // تلميح: DELETE FROM tasks WHERE id = ? AND user = ?
 }

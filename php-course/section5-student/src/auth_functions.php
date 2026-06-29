@@ -1,53 +1,48 @@
 <?php
+// القسم 5 — TODO: نفّذ دوال المصادقة مع قاعدة البيانات
+require_once __DIR__ . '/config.php';
 
-function register_user(PDO $pdo, string $name, string $email, string $password): array
+function register(string $username, string $password): string
 {
-    // TODO: أنشئ مستخدم جديد.
-    //
+    $db = get_db(); // استخدم $db مع $username و $password أدناه
+
     // المطلوب:
-    // - رفض الإيميلات المكرّرة
-    // - تشفير كلمة السر بـ password_hash()
-    // - رجّع ['success' => true, 'id' => الرقم الجديد] عند النجاح
-    // - رجّع ['success' => false, 'error' => رسالة الخطأ] عند الفشل
-    return ['success' => false, 'error' => 'دالة register_user() لسه ما اتنفذت.'];
+    // 1. تحقق إن $username مو موجود في جدول users
+    //    (Prepared Statement: SELECT id FROM users WHERE username = ?)
+    // 2. إذا موجود → رجّع 'اسم المستخدم مأخوذ، اختر اسماً آخر'
+    // 3. شفّر كلمة السر: password_hash($password, PASSWORD_DEFAULT)
+    // 4. احفظ في قاعدة البيانات: INSERT INTO users (username, password) VALUES (?, ?)
+    // 5. رجّع '' عند النجاح
+
+    return '';
 }
 
-function login_user(PDO $pdo, string $email, string $password): array
+function login(string $username, string $password): bool
 {
-    // TODO: سجّل دخول المستخدم.
-    //
+    $db = get_db(); // استخدم $db مع $username و $password أدناه
+
     // المطلوب:
-    // - ابحث عن المستخدم بالإيميل
-    // - تحقق من كلمة السر بـ password_verify()
-    // - استدعِ session_regenerate_id(true)
-    // - خزّن user_id و user_name و user_email و user_role و logged_in في $_SESSION
-    return ['success' => false, 'error' => 'دالة login_user() لسه ما اتنفذت.'];
+    // 1. ابحث عن المستخدم: SELECT password FROM users WHERE username = ?
+    // 2. تحقق من كلمة السر: password_verify($password, $row['password'])
+    // 3. إذا صح: احفظ $_SESSION['user'] = $username ورجّع true
+    // 4. إذا غلط: رجّع false
+
+    return false;
 }
 
-function logout_user(): void
+function logout(): void
 {
-    // TODO: فضّي بيانات الجلسة، احذف كوكي الجلسة، ودمّر الجلسة.
+    // المطلوب: دمّر الجلسة بـ session_destroy()
 }
 
 function is_logged_in(): bool
 {
-    // TODO: رجّع true فقط إذا الجلسة الحالية مسجّلة دخول.
+    // المطلوب: رجّع true إذا $_SESSION['user'] موجود
     return false;
 }
 
-function require_login(string $redirect = '?page=login'): void
+function get_user(): ?string
 {
-    // TODO: حوّل الزوار (غير المسجّلين) إلى $redirect وأوقف تنفيذ السكريبت.
-}
-
-function require_admin(): void
-{
-    // TODO: تحقق من تسجيل الدخول أولاً، ثم اسمح فقط للمستخدمين بدور admin.
-    // استخدم HTTP 403 للمستخدمين غير المشرفين.
-}
-
-function current_user(): ?array
-{
-    // TODO: رجّع المستخدم الحالي من $_SESSION، أو null للزوار.
+    // المطلوب: رجّع اسم المستخدم من الجلسة، أو null إذا مو مسجّل
     return null;
 }

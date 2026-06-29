@@ -1,97 +1,69 @@
 <?php
+// القسم 3 (تطبيق الطالب) — النماذج
 
-require_once __DIR__ . '/src/helpers.php';
 require_once __DIR__ . '/src/validation_functions.php';
 
-$config = require __DIR__ . '/src/config.php';
-
-$errors = [];
 $success = false;
-$old = [];
-$clean = [];
+$error   = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $old = $_POST;
-    $clean = clean_contact_input($_POST);
-    $errors = validate_contact_form($clean, $config);
-
-    if ($errors === []) {
-        $success = true;
-        $old = [];
-    }
+    $error   = validate_form($_POST); // TODO: نفّذ هذي الدالة
+    $success = ($error === '');
 }
 
-$searchQuery = trim($_GET['search'] ?? '');
+$search = htmlspecialchars($_GET['q'] ?? '');
 ?>
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>القسم 3 (تطبيق الطالب) - نموذج التواصل</title>
-    <link rel="stylesheet" href="style.css">
+    <title>القسم 3 — نموذج التواصل</title>
+    <style>
+        body     { font-family: Arial; max-width: 500px; margin: 40px auto; padding: 20px; }
+        input, textarea { width: 100%; padding: 8px; margin: 6px 0 16px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        button   { background: #4CAF50; color: white; padding: 10px 24px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+        .ok  { background: #e8f5e9; color: #2e7d32; padding: 16px; border-radius: 8px; margin: 12px 0; }
+        .err { background: #ffebee; color: #c62828; padding: 12px; border-radius: 8px; }
+    </style>
 </head>
 <body>
-<div class="container">
-    <h1>نموذج التواصل</h1>
 
-    <div class="get-demo">
-        <p><b>مثال GET:</b> بيانات البحث تظهر في رابط الصفحة (URL).</p>
-        <form method="GET">
-            <input type="text" name="search" value="<?= e($searchQuery) ?>" placeholder="كلمة البحث...">
-            <button type="submit">بحث</button>
-        </form>
-        <?php if ($searchQuery !== ''): ?>
-            <p style="margin-top:8px;color:#1565C0;">قيمة البحث: <b><?= e($searchQuery) ?></b></p>
-        <?php endif; ?>
+<h1>نموذج التواصل</h1>
+
+<h3>مثال GET — البحث:</h3>
+<form method="GET">
+    <input type="text" name="q" value="<?= $search ?>" placeholder="ابحث عن شيء...">
+    <button>بحث</button>
+</form>
+<?php if ($search): ?>
+    <p>نتائج البحث عن: <b><?= $search ?></b></p>
+<?php endif; ?>
+
+<hr>
+
+<h3>نموذج الرسالة — POST:</h3>
+
+<?php if ($success): ?>
+    <div class="ok">
+        <b>تم الإرسال!</b><br>
+        الاسم: <?= htmlspecialchars($_POST['name']) ?><br>
+        الرسالة: <?= htmlspecialchars($_POST['message']) ?>
     </div>
+<?php endif; ?>
 
-    <?php if ($success): ?>
-        <div class="success-box">
-            <h3>تم استلام رسالتك بنجاح.</h3>
-            <p>في مشروع حقيقي راح نرسل إيميل أو نحفظ الرسالة في قاعدة البيانات.</p>
-        </div>
-    <?php endif; ?>
+<?php if ($error): ?>
+    <div class="err"><?= $error ?></div>
+<?php endif; ?>
 
-    <div class="card">
-        <form method="POST">
-            <div class="form-group">
-                <label>الاسم الكامل <span class="required">*</span></label>
-                <input type="text" name="name" value="<?= e($old['name'] ?? '') ?>" class="<?= isset($errors['name']) ? 'error' : '' ?>">
-                <?php if (isset($errors['name'])): ?><div class="error-msg"><?= e($errors['name']) ?></div><?php endif; ?>
-            </div>
+<form method="POST">
+    <label>اسمك:</label>
+    <input type="text" name="name" placeholder="مثال: أحمد" value="<?= htmlspecialchars($_POST['name'] ?? '') ?>">
 
-            <div class="form-group">
-                <label>البريد الإلكتروني <span class="required">*</span></label>
-                <input type="email" name="email" value="<?= e($old['email'] ?? '') ?>" class="<?= isset($errors['email']) ? 'error' : '' ?>">
-                <?php if (isset($errors['email'])): ?><div class="error-msg"><?= e($errors['email']) ?></div><?php endif; ?>
-            </div>
+    <label>رسالتك:</label>
+    <textarea name="message" rows="4" placeholder="اكتب رسالتك هنا..."><?= htmlspecialchars($_POST['message'] ?? '') ?></textarea>
 
-            <div class="form-group">
-                <label>رقم الهاتف</label>
-                <input type="tel" name="phone" value="<?= e($old['phone'] ?? '') ?>" class="<?= isset($errors['phone']) ? 'error' : '' ?>">
-                <?php if (isset($errors['phone'])): ?><div class="error-msg"><?= e($errors['phone']) ?></div><?php endif; ?>
-            </div>
+    <button>إرسال</button>
+</form>
 
-            <div class="form-group">
-                <label>الموضوع <span class="required">*</span></label>
-                <select name="subject" class="<?= isset($errors['subject']) ? 'error' : '' ?>">
-                    <option value="">اختر...</option>
-                    <?php foreach ($config['subjects'] as $value => $label): ?>
-                        <option value="<?= e($value) ?>" <?= ($old['subject'] ?? '') === $value ? 'selected' : '' ?>><?= e($label) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <?php if (isset($errors['subject'])): ?><div class="error-msg"><?= e($errors['subject']) ?></div><?php endif; ?>
-            </div>
-
-            <div class="form-group">
-                <label>الرسالة <span class="required">*</span></label>
-                <textarea name="message" maxlength="<?= (int) $config['limits']['message_max'] ?>" class="<?= isset($errors['message']) ? 'error' : '' ?>"><?= e($old['message'] ?? '') ?></textarea>
-                <?php if (isset($errors['message'])): ?><div class="error-msg"><?= e($errors['message']) ?></div><?php endif; ?>
-            </div>
-
-            <button type="submit" class="submit-btn">إرسال</button>
-        </form>
-    </div>
-</div>
 </body>
 </html>

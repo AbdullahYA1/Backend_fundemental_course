@@ -1,85 +1,83 @@
-# نسخ الطلاب
+# تدريبات الطلاب
 
-هذي المجلدات نسخ تدريبية مبسّطة من مشاريع الكورس المكتملة.
-ملفات الصفحة، والـ CSS، وكود الإقلاع (bootstrap)، وكود الاتصال بقاعدة البيانات، والإعدادات كلها جاهزة مسبقاً.
-الطلاب فقط يكتبون محتوى الدوال في الملفات المذكورة أدناه.
+كل قسم فيه ملف واحد أو اثنين للطالب يكمّلهم. الصفحة جاهزة — فقط الدوال الناقصة هي المطلوبة.
 
-## القسم 3 - النماذج والتحقق من البيانات
+---
+
+## القسم 3 — التحقق من النموذج
 
 افتح: `section3-student/form.php`
 
-نفّذ:
+نفّذ دالة واحدة في `section3-student/src/validation_functions.php`:
 
-- `section3-student/src/validation_functions.php`
-  - `clean_contact_input()`
-  - `validate_contact_form()`
+```
+validate_form(array $data): string
+```
 
-إعدادات فقط:
+- إذا name فارغ → رجّع 'الاسم مطلوب'
+- إذا message فارغ → رجّع 'الرسالة مطلوبة'
+- إذا كل شيء صح → رجّع ''
 
-- `section3-student/src/config.php`
+---
 
-## القسم 4 - عمليات CRUD مع MySQL
+## القسم 4 — قاعدة البيانات
 
 افتح: `section4-student/address_book.php`
 
-نفّذ:
+نفّذ ثلاث دوال في `section4-student/src/contact_functions.php`:
 
-- `section4-student/src/contact_functions.php`
-  - `create_contact()`
-  - `get_all_contacts()`
-  - `get_contact()`
-  - `update_contact()`
-  - `delete_contact()`
-  - `get_stats()`
+```
+get_notes(): array
+add_note(string $name, string $note): void
+delete_note(int $id): void
+```
 
-إعدادات فقط:
+الاتصال بقاعدة البيانات جاهز في `src/config.php` — استخدم `get_db()`.
 
-- `section4-student/src/config.php`
+---
 
-## القسم 5 - الجلسات وتسجيل الدخول
+## القسم 5 — تسجيل الدخول مع قاعدة البيانات
 
 افتح: `section5-student/auth.php`
 
-نفّذ:
+نفّذ خمس دوال في `section5-student/src/auth_functions.php`:
 
-- `section5-student/src/auth_functions.php`
-  - `register_user()`
-  - `login_user()`
-  - `logout_user()`
-  - `is_logged_in()`
-  - `require_login()`
-  - `require_admin()`
-  - `current_user()`
+```
+register(string $username, string $password): string
+login(string $username, string $password): bool
+logout(): void
+is_logged_in(): bool
+get_user(): ?string
+```
 
-إعدادات فقط:
+الاتصال بقاعدة البيانات جاهز في `src/config.php` — استخدم `get_db()`.
 
-- `section5-student/src/config.php`
+كلمة السر تُشفّر بـ `password_hash()` وتُتحقق بـ `password_verify()`.
 
-## القسم 7 - المشروع النهائي
+---
+
+## القسم 7 — المشروع النهائي
 
 افتح: `section7-final-student/task_manager.php`
 
-نفّذ:
+نفّذ أربع دوال في `section7-final-student/src/tasks.php`:
 
-- `section7-final-student/src/auth.php`
-  - `auth()`
-  - `require_auth()`
-  - `handle_auth_action()`
+```
+get_tasks(string $user): array
+add_task(string $user, string $title): void
+toggle_task(int $id, string $user): void
+delete_task(int $id, string $user): void
+```
 
-- `section7-final-student/src/tasks.php`
-  - `handle_tasks_action()`
+الاتصال بقاعدة البيانات وبدء الجلسة جاهزان في `src/config.php` — استخدم `db()`.
 
-إعدادات فقط:
+---
 
-- `section7-final-student/src/config.php`
+## مرجع المدرّب
 
-## مسار التدريس
-
-استخدم المجلدات المكتملة كمرجع للمدرّب:
-
-- `section3`
-- `section4`
-- `section5`
-- `section7-final`
-
-استخدم مجلدات `*-student` في الحصة. هذي المجلدات تفصل كود الإعداد عن منطق العمل (Business Logic) عشان الطالب يتمرّن على فكرة واحدة في كل مرة.
+| القسم | المجلد المكتمل |
+| --- | --- |
+| 3 | `section3/` |
+| 4 | `section4/` |
+| 5 | `section5/` |
+| 7 | `section7-final/` |

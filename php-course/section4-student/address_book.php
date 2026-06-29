@@ -1,123 +1,71 @@
 <?php
+// القسم 4 (تطبيق الطالب) — الملاحظات
 
-require_once __DIR__ . '/src/database.php';
-require_once __DIR__ . '/src/helpers.php';
+require_once __DIR__ . '/src/config.php';
 require_once __DIR__ . '/src/contact_functions.php';
 
-$config = require __DIR__ . '/src/config.php';
-
-$message = '';
-$editData = null;
-$search = trim($_GET['search'] ?? '');
-$sort = trim($_GET['sort'] ?? 'name');
-
-try {
-    $pdo = get_db($config);
-
-    if (isset($_GET['delete'])) {
-        delete_contact($pdo, (int) $_GET['delete']);
-        $message = 'تم حذف جهة التواصل.';
-    }
-
-    if (isset($_GET['edit'])) {
-        $editData = get_contact($pdo, (int) $_GET['edit']);
-    }
-
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $name = trim($_POST['name'] ?? '');
-        $phone = trim($_POST['phone'] ?? '');
-        $email = trim($_POST['email'] ?? '') ?: null;
-        $city = trim($_POST['city'] ?? '') ?: null;
-        $notes = trim($_POST['notes'] ?? '') ?: null;
-        $editId = (int) ($_POST['edit_id'] ?? 0);
-
-        if ($name === '' || $phone === '') {
-            $message = 'الاسم ورقم الهاتف مطلوبان.';
-        } elseif ($editId > 0) {
-            update_contact($pdo, $editId, $name, $phone, $email, $city, $notes);
-            $message = 'تم تعديل جهة التواصل.';
-            $editData = null;
-        } else {
-            create_contact($pdo, $name, $phone, $email, $city, $notes);
-            $message = 'تم إضافة جهة التواصل.';
-        }
-    }
-
-    $contacts = get_all_contacts($pdo, $config['allowed_sorts'], $sort, $search);
-    $stats = get_stats($pdo);
-    $dbError = null;
-} catch (Throwable $e) {
-    $contacts = [];
-    $stats = ['total' => 0, 'cities' => []];
-    $dbError = $e->getMessage();
+// حذف
+if (isset($_GET['delete'])) {
+    delete_note((int) $_GET['delete']); // TODO: نفّذ هذي الدالة
+    header("Location: address_book.php");
+    exit;
 }
+
+// إضافة
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $name = trim($_POST['name'] ?? '');
+    $note = trim($_POST['note'] ?? '');
+    if ($name && $note) {
+        add_note($name, $note); // TODO: نفّذ هذي الدالة
+    }
+    header("Location: address_book.php");
+    exit;
+}
+
+$notes = get_notes(); // TODO: نفّذ هذي الدالة
 ?>
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>القسم 4 (تطبيق الطالب) - دفتر العناوين</title>
-    <link rel="stylesheet" href="style.css">
+    <title>القسم 4 — الملاحظات</title>
+    <style>
+        body  { font-family: Arial; max-width: 600px; margin: 40px auto; padding: 20px; }
+        input, textarea { width: 100%; padding: 8px; margin: 4px 0 12px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        .add-btn { background: #2196F3; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 16px; }
+        .card { background: #f9f9f9; border: 1px solid #ddd; border-radius: 8px; padding: 12px 16px; margin: 8px 0; overflow: hidden; }
+    </style>
 </head>
 <body>
-<div class="header"><h1>دفتر العناوين</h1></div>
-<div class="container">
-    <?php if ($dbError): ?><div class="db-error">خطأ في قاعدة البيانات: <?= e($dbError) ?></div><?php endif; ?>
 
-    <div class="stats">
-        <div class="stat-card"><div class="num"><?= (int) $stats['total'] ?></div><div class="label">جهات التواصل</div></div>
-        <?php foreach (array_slice($stats['cities'], 0, 3) as $city): ?>
-            <div class="stat-card"><div class="num"><?= (int) $city['count'] ?></div><div class="label"><?= e($city['city']) ?></div></div>
-        <?php endforeach; ?>
+<h1>الملاحظات</h1>
+
+<h3>أضف ملاحظة:</h3>
+<form method="POST">
+    <label>اسمك:</label>
+    <input type="text" name="name" placeholder="مثال: أحمد" required>
+    <label>الملاحظة:</label>
+    <textarea name="note" rows="3" placeholder="اكتب ملاحظتك..." required></textarea>
+    <button class="add-btn">إضافة</button>
+</form>
+
+<hr>
+<h3>الملاحظات المحفوظة (<?= count($notes) ?>):</h3>
+
+<?php if (empty($notes)): ?>
+    <p style="color:#999">لا توجد ملاحظات بعد.</p>
+<?php endif; ?>
+
+<?php foreach ($notes as $n): ?>
+    <div class="card">
+        <a href="?delete=<?= $n['id'] ?>"
+           onclick="return confirm('حذف هذه الملاحظة؟')"
+           style="float:left;background:#f44336;color:white;padding:4px 12px;border-radius:4px;text-decoration:none;font-size:13px">حذف</a>
+        <b><?= htmlspecialchars($n['name']) ?></b>
+        <p style="margin:4px 0"><?= htmlspecialchars($n['note']) ?></p>
+        <small style="color:#999"><?= $n['created_at'] ?></small>
     </div>
+<?php endforeach; ?>
 
-    <?php if ($message): ?><div class="message"><?= e($message) ?></div><?php endif; ?>
-
-    <div class="grid">
-        <div class="card">
-            <h2><?= $editData ? 'تعديل جهة التواصل' : 'إضافة جهة تواصل' ?></h2>
-            <form method="POST">
-                <?php if ($editData): ?><input type="hidden" name="edit_id" value="<?= (int) $editData['id'] ?>"><?php endif; ?>
-                <div class="form-group"><label>الاسم *</label><input type="text" name="name" required value="<?= e($editData['name'] ?? '') ?>"></div>
-                <div class="form-group"><label>رقم الهاتف *</label><input type="text" name="phone" required value="<?= e($editData['phone'] ?? '') ?>"></div>
-                <div class="form-group"><label>البريد الإلكتروني</label><input type="email" name="email" value="<?= e($editData['email'] ?? '') ?>"></div>
-                <div class="form-group"><label>المدينة</label><input type="text" name="city" value="<?= e($editData['city'] ?? '') ?>"></div>
-                <div class="form-group"><label>ملاحظات</label><textarea name="notes" rows="3"><?= e($editData['notes'] ?? '') ?></textarea></div>
-                <button type="submit" class="btn btn-primary"><?= $editData ? 'حفظ' : 'إضافة' ?></button>
-                <?php if ($editData): ?><a href="address_book.php" class="btn btn-cancel">إلغاء</a><?php endif; ?>
-            </form>
-        </div>
-
-        <div class="card">
-            <h2>جهات التواصل</h2>
-            <form method="GET" class="search-bar">
-                <input type="text" name="search" value="<?= e($search) ?>" placeholder="بحث...">
-                <select name="sort">
-                    <?php foreach ($config['allowed_sorts'] as $sortOption): ?>
-                        <option value="<?= e($sortOption) ?>" <?= $sort === $sortOption ? 'selected' : '' ?>><?= e($sortOption) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <button type="submit" class="btn">تطبيق</button>
-            </form>
-
-            <table>
-                <thead><tr><th>الاسم</th><th>الهاتف</th><th>المدينة</th><th>إجراءات</th></tr></thead>
-                <tbody>
-                <?php foreach ($contacts as $contact): ?>
-                    <tr>
-                        <td><b><?= e($contact['name']) ?></b><br><small><?= e($contact['email'] ?? '') ?></small></td>
-                        <td><?= e($contact['phone']) ?></td>
-                        <td><?= e($contact['city'] ?? '') ?></td>
-                        <td>
-                            <a href="?edit=<?= (int) $contact['id'] ?>" class="btn btn-edit">تعديل</a>
-                            <a href="?delete=<?= (int) $contact['id'] ?>" class="btn btn-danger" onclick="return confirm('حذف جهة التواصل هذي؟')">حذف</a>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
 </body>
 </html>

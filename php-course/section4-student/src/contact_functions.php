@@ -1,46 +1,25 @@
 <?php
+// القسم 4 — TODO: نفّذ دوال قاعدة البيانات
 
-function create_contact(PDO $pdo, string $name, string $phone, ?string $email = null, ?string $city = null, ?string $notes = null): int
+function get_notes(): array
 {
-    // TODO: أضف جهة تواصل جديدة في قاعدة البيانات ورجّع رقمها (id) الجديد.
-    return 0;
-}
-
-function get_all_contacts(PDO $pdo, array $allowedSorts, string $sort = 'name', string $search = ''): array
-{
-    // TODO: رجّع كل جهات التواصل.
+    // المطلوب: رجّع كل الملاحظات مرتّبة من الأحدث للأقدم
     //
-    // المطلوب:
-    // - الترتيب يكون فقط على القيم الموجودة في $allowedSorts
-    // - إذا $search مش فاضية، ابحث في الاسم أو الهاتف أو الإيميل
-    // - استخدم Prepared Statements لقيم البحث
+    // تلميح: SELECT * FROM notes ORDER BY created_at DESC
+
     return [];
 }
 
-function get_contact(PDO $pdo, int $id): array|false
+function add_note(string $name, string $note): void
 {
-    // TODO: رجّع جهة تواصل واحدة حسب id، أو false إذا غير موجودة.
-    return false;
+    // المطلوب: أضف ملاحظة جديدة في جدول notes
+    //
+    // تلميح: INSERT INTO notes (name, note) VALUES (?, ?)
 }
 
-function update_contact(PDO $pdo, int $id, string $name, string $phone, ?string $email = null, ?string $city = null, ?string $notes = null): bool
+function delete_note(int $id): void
 {
-    // TODO: عدّل جهة تواصل واحدة حسب id.
-    return false;
-}
-
-function delete_contact(PDO $pdo, int $id): bool
-{
-    // TODO: حذف جهة تواصل واحدة حسب id.
-    return false;
-}
-
-function get_stats(PDO $pdo): array
-{
-    // TODO: رجّع:
-    // [
-    //     'total' => عدد جهات التواصل,
-    //     'cities' => صفوف مجمّعة حسب المدينة فيها city و count
-    // ]
-    return ['total' => 0, 'cities' => []];
+    // المطلوب: احذف الملاحظة التي id تساوي $id
+    //
+    // تلميح: DELETE FROM notes WHERE id = ?
 }

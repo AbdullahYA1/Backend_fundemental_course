@@ -1,79 +1,41 @@
 <?php
-// دوال المصادقة (Authentication)
+// القسم 5 — دوال المصادقة مع قاعدة البيانات
 require_once 'config.php';
 
-function register_user(string $name, string $email, string $password): array {
-    $pdo = get_auth_db();
-
-    $check = $pdo->prepare("SELECT id FROM users WHERE email = :email");
-    $check->execute([':email' => $email]);
-    if ($check->fetch()) {
-        return ['success' => false, 'error' => 'هذا الإيميل مسجّل مسبقاً'];
+function register(string $username, string $password): string {
+    $stmt = get_db()->prepare("SELECT id FROM users WHERE username = ?");
+    $stmt->execute([$username]);
+    if ($stmt->fetch()) {
+        return 'اسم المستخدم مأخوذ، اختر اسماً آخر';
     }
 
-    $hashed = password_hash($password, PASSWORD_DEFAULT); // bcrypt
+    $hashed = password_hash($password, PASSWORD_DEFAULT);
+    get_db()->prepare("INSERT INTO users (username, password) VALUES (?, ?)")
+            ->execute([$username, $hashed]);
 
-    $stmt = $pdo->prepare("INSERT INTO users (name, email, password) VALUES (:name, :email, :password)");
-    $stmt->execute([':name' => $name, ':email' => $email, ':password' => $hashed]);
-
-    return ['success' => true, 'id' => (int) $pdo->lastInsertId()];
+    return ''; // نجح التسجيل
 }
 
-function login_user(string $email, string $password): array {
-    $pdo  = get_auth_db();
-    $stmt = $pdo->prepare("SELECT * FROM users WHERE email = :email");
-    $stmt->execute([':email' => $email]);
-    $user = $stmt->fetch();
+function login(string $username, string $password): bool {
+    $stmt = get_db()->prepare("SELECT password FROM users WHERE username = ?");
+    $stmt->execute([$username]);
+    $row = $stmt->fetch();
 
-    if (!$user || !password_verify($password, $user['password'])) {
-        return ['success' => false, 'error' => 'الإيميل أو كلمة السر غلط'];
+    if ($row && password_verify($password, $row['password'])) {
+        $_SESSION['user'] = $username;
+        return true;
     }
-
-    session_regenerate_id(true); // يحمي من Session Fixation
-
-    $_SESSION['user_id']    = $user['id'];
-    $_SESSION['user_name']  = $user['name'];
-    $_SESSION['user_email'] = $user['email'];
-    $_SESSION['user_role']  = $user['role'];
-    $_SESSION['logged_in']  = true;
-
-    return ['success' => true, 'user' => $user];
+    return false;
 }
 
-function logout_user(): void {
-    $_SESSION = [];
-    if (ini_get("session.use_cookies")) {
-        $params = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000, $params["path"]);
-    }
+function logout(): void {
     session_destroy();
 }
 
 function is_logged_in(): bool {
-    return isset($_SESSION['logged_in']) && $_SESSION['logged_in'] === true;
+    return isset($_SESSION['user']);
 }
 
-function require_login(string $redirect = 'login.php'): void {
-    if (!is_logged_in()) {
-        header("Location: $redirect");
-        exit;
-    }
-}
-
-function require_admin(): void {
-    require_login();
-    if ($_SESSION['user_role'] !== 'admin') {
-        http_response_code(403);
-        die("<h2>غير مسموح — هذه الصفحة للمشرفين فقط</h2>");
-    }
-}
-
-function current_user(): array|null {
-    if (!is_logged_in()) return null;
-    return [
-        'id'    => $_SESSION['user_id'],
-        'name'  => $_SESSION['user_name'],
-        'email' => $_SESSION['user_email'],
-        'role'  => $_SESSION['user_role'],
-    ];
+function get_user(): ?string {
+    return $_SESSION['user'] ?? null;
 }
