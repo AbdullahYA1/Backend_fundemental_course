@@ -2,7 +2,7 @@
 
 python scrape.py https://www.example.com --limit 200
 
-Finds pages through the site's sitemap, obeys robots.txt, sends one request at
+Finds pages through the site's sitemap, obeys robots.txt (including ai-train=no), sends one request at
 a time, and stops when the site refuses. Pages without Arabic notes are skipped.
 """
 import argparse, gzip, hashlib, json, re, sys, time
@@ -86,6 +86,8 @@ class Site:
             self.robots = Robots(r.text)
         else:
             raise Refused(f"robots.txt answered {r.status_code}")
+        if re.search(r"^\s*content-signal:.*ai-train\s*=\s*no", r.text if r.status_code == 200 else "", re.I | re.M):
+            raise Refused("robots.txt says ai-train=no")
         self.delay = max(delay, self.robots.delay)
 
     def _get(self, url):

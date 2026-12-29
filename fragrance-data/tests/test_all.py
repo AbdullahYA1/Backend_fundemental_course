@@ -72,3 +72,6 @@ def test_crawl_obeys_site():
         s.get(base + "/f")
     with pytest.raises(scrape.Refused):
         scrape.Site(base, 0, Fake({base + "/robots.txt": Reply(403)}))
+    with pytest.raises(scrape.Refused):
+        scrape.Site(base, 0, Fake({base + "/robots.txt": Reply(
+            body="User-agent: *\nContent-Signal: search=yes,ai-train=no\nAllow: /")}))
